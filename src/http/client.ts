@@ -1,7 +1,9 @@
+import { version } from "../../package.json"
 import { ApiError, MissingInstanceError, WhappyError } from "../errors.js"
 import type { HttpResponse, Transport } from "./transport.js"
 
-export const VERSION = "0.1.0"
+/** Versão do SDK (vem do package.json no build), enviada no User-Agent. */
+export const VERSION: string = version
 
 export const DEFAULT_BASE_URL = "https://api.whappy.dev/v1"
 

@@ -223,6 +223,17 @@ npm run lint       # biome
 npm run build      # tsup → dist/ (ESM + CJS + .d.ts)
 ```
 
+### Publicando uma versão
+
+O workflow `.github/workflows/release.yml` publica no npm a cada tag `v*`, usando trusted publishing (OIDC, sem token e com provenance):
+
+```bash
+npm version patch   # ou minor/major: atualiza package.json, commita e cria a tag
+git push --follow-tags
+```
+
+O workflow recusa a publicação se a tag não bater com o `package.json`.
+
 `tests/fixtures/webhook-vectors.json` é o mesmo arquivo do SDK PHP. Se a assinatura mudar na plataforma, atualize os dois juntos.
 
 ## Diferenças em relação ao SDK PHP

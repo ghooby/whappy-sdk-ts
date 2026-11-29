@@ -59,3 +59,12 @@ describe("hidratação", () => {
         expect(EventTopic.ContactNewText).toBe("contact:new/text")
     })
 })
+
+describe("versão", () => {
+    it("VERSION (User-Agent) vem do package.json", async () => {
+        const { VERSION } = await import("../src/index.js")
+        const pkg = await import("../package.json", { with: { type: "json" } })
+
+        expect(VERSION).toBe(pkg.default.version)
+    })
+})

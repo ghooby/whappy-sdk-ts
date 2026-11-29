@@ -1,0 +1,36 @@
+# Publica no npm a cada tag `v*` (ex.: `git tag v0.2.0 && git push origin v0.2.0`).
+#
+# Usa trusted publishing (OIDC): nenhum token guardado no repo, e o npm marca o
+# pacote com provenance (selo de que saiu deste workflow). Pré-requisito único:
+# no npmjs.com, @whappy/sdk → Settings → Trusted Publisher → GitHub Actions,
+# com organização `ghooby`, repositório `whappy-sdk-ts` e workflow `release.yml`.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write # necessário para o OIDC do trusted publishing
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # npm 11.5+ — exigido pelo trusted publishing
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - run: npm ci
+      - name: Confere se a tag bate com o package.json
+        run: |
+          expected="v$(node -p 'require("./package.json").version')"
+          if [ "$expected" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME não bate com package.json ($expected)."
+            exit 1
+          fi
+      # prepublishOnly roda typecheck, lint, testes e build antes de publicar.
+      - run: npm publish --access public
