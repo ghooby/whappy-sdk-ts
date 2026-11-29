@@ -1,0 +1,21 @@
+{
+  "algorithm": "hex(HMAC-SHA256(\"{X-Webhook-Timestamp}.{raw body}\", secret))",
+  "vectors": [
+    {
+      "name": "contact_text_with_unicode_and_slashes",
+      "secret": "whsec_ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "timestamp": "1796040000",
+      "attempt": "1",
+      "payload": "{\"id\":\"evt_01jdx8k2m3n4p5q6r7s8t9v0w1\",\"type\":\"message.received\",\"topic\":\"contact:new\\/text\",\"environment\":\"live\",\"instance\":\"ins_01j9x8k2m3n4p5q6r7s8t9v0w1\",\"occurred_at\":\"2026-11-29T12:00:00.000000Z\",\"timestamp\":1795953600,\"payload\":{\"from\":\"5511999999999@s.whatsapp.net\",\"text\":\"Ol\\u00e1, a\\u00e7\\u00e3o & rea\\u00e7\\u00e3o \\u2014 https:\\/\\/whappy.dev\\/docs \\ud83d\\ude80\",\"media\":null}}",
+      "signature": "6b25ed0760f8ea9c2f01a8bde1bfc036dbc0456fdd761f4ce6eb9bc5ee5a6f1f"
+    },
+    {
+      "name": "invite_created_without_instance",
+      "secret": "whsec_0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "timestamp": "1796040300",
+      "attempt": "1",
+      "payload": "{\"id\":\"evt_01jdx8k2m3n4p5q6r7s8t9v0w2\",\"type\":\"invite.created\",\"topic\":\"invite:created\",\"environment\":\"test\",\"instance\":null,\"occurred_at\":\"2026-11-29T12:05:00.123456Z\",\"timestamp\":1795953900,\"payload\":{\"email\":\"pessoa@exemplo.com\",\"roles\":[\"admin\"]}}",
+      "signature": "9306fd295c8c2ca9c2d7e1b6a37386fe2af7c743e3a86bc4ef7f6ba7babb9e8b"
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+import { ApiError, MissingInstanceError, WhappyError } from "../errors.js"
+import type { HttpResponse, Transport } from "./transport.js"
+
+export const VERSION = "0.1.0"
+
+export const DEFAULT_BASE_URL = "https://api.whappy.dev/v1"
+
+/** Configuração resolvida e imutável do cliente. */
+export interface Config {
+    readonly apiKey: string
+    readonly instanceId: string | null
+    readonly baseUrl: string
+    /** Timeout total da requisição, em milissegundos. */
+    readonly timeout: number
+    /** Tentativas automáticas extras; `0` desliga. */
+    readonly maxRetries: number
+    readonly headers: Readonly<Record<string, string>>
+}
+
+/** Descrição pura de uma chamada, independente de transporte. */
+export interface ApiRequest {
+    method: "GET" | "POST" | "DELETE"
+    path: string
+    body?: Record<string, unknown>
+    /** A rota exige o header `X-Instance-ID`. */
+    requiresInstance?: boolean
+}
+
+/**
+ * Cola entre {@link ApiRequest} (intenção) e {@link Transport} (execução).
+ *
+ * Monta URL e headers, serializa o corpo, aplica retry e traduz status HTTP
+ * em erros. Política de retry (até `maxRetries` tentativas extras):
+ *  - 429: sempre — o throttle rejeita antes de qualquer processamento.
+ *  - 5xx: só em GET. Um POST /messages/* com 5xx pode já ter registrado a
+ *    mensagem; reenviar arriscaria mandar duas vezes.
+ */
+export class Client {
+    constructor(
+        readonly config: Config,
+        private readonly transport: Transport,
+    ) {}
+
+    /** Executa a chamada e devolve o corpo JSON de uma resposta 2xx. */
+    async send(request: ApiRequest): Promise<Record<string, unknown>> {
+        const instanceId = this.config.instanceId
+
+        if (request.requiresInstance && (instanceId === null || instanceId === "")) {
+            throw MissingInstanceError.forPath(request.path)
+        }
+
+        const headers: Record<string, string> = {
+            "X-Api-Key": this.config.apiKey,
+            Accept: "application/json",
+            "User-Agent": `whappy-ts/${VERSION}`,
+        }
+
+        if (instanceId !== null && instanceId !== "") {
+            headers["X-Instance-ID"] = instanceId
+        }
+
+        if (request.body !== undefined) {
+            headers["Content-Type"] = "application/json"
+        }
+
+        const url = `${this.config.baseUrl.replace(/\/+$/, "")}/${request.path.replace(/^\/+/, "")}`
+        const body = request.body !== undefined ? JSON.stringify(request.body) : null
+
+        for (let attempt = 0; ; attempt++) {
+            const response = await this.transport.send({
+                method: request.method,
+                url,
+                headers: { ...headers, ...this.config.headers },
+                body,
+                timeout: this.config.timeout,
+            })
+
+            if (response.status >= 200 && response.status < 300) {
+                return parseJson(response)
+            }
+
+            if (this.shouldRetry(request.method, response.status, attempt)) {
+                await sleep(retryDelay(response, attempt))
+                continue
+            }
+
+            throw ApiError.fromResponse(response)
+        }
+    }
+
+    private shouldRetry(method: string, status: number, attempt: number): boolean {
+        if (attempt >= this.config.maxRetries) {
+            return false
+        }
+
+        return status === 429 || (status >= 500 && method === "GET")
+    }
+}
+
+function parseJson(response: HttpResponse): Record<string, unknown> {
+    if (response.body.trim() === "") {
+        return {}
+    }
+
+    let parsed: unknown
+
+    try {
+        parsed = JSON.parse(response.body)
+    } catch {
+        parsed = null
+    }
+
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new WhappyError(`Resposta da API não é um JSON válido: ${response.body.slice(0, 200)}`)
+    }
+
+    return parsed as Record<string, unknown>
+}
+
+/** Atraso antes da próxima tentativa, em ms: `Retry-After` ou backoff exponencial simples. */
+function retryDelay(response: HttpResponse, attempt: number): number {
+    const retryAfter = Number(response.headers["retry-after"])
+    const seconds =
+        response.headers["retry-after"] !== undefined && Number.isFinite(retryAfter)
+            ? retryAfter
+            : Math.min(0.5 * 2 ** attempt, 8)
+
+    return Math.min(Math.max(seconds, 0), 60) * 1000
+}
+
+function sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms))
+}
