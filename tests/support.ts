@@ -52,7 +52,7 @@ export class FakeTransport implements Transport {
     lastBody(): unknown {
         const body = this.last().body
 
-        return body === null ? null : JSON.parse(body)
+        return body === null ? null : JSON.parse(typeof body === "string" ? body : new TextDecoder().decode(body))
     }
 }
 
@@ -236,5 +236,29 @@ export function preferencesData() {
         online: { enabled: false },
         read: { messages: "on_demand", status: "off" },
         calls: { reject: true, message: "Não atendo ligações." },
+    }
+}
+
+export function fileData(overrides: Record<string, unknown> = {}) {
+    return {
+        id: "fil_01k9x2q8m4n6p7r3s5t2v8w0yz",
+        object: "file",
+        name: "catalogo.jpg",
+        type: "image",
+        preset: "original",
+        mime: "image/jpeg",
+        extension: "jpg",
+        size: 3,
+        hash: "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+        source: "upload",
+        status: "pending",
+        url: null,
+        properties: null,
+        thumbnail: null,
+        variants: [],
+        expires_at: null,
+        processed_at: null,
+        created_at: "2026-12-05T14:01:58.000000Z",
+        ...overrides,
     }
 }

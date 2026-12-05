@@ -561,3 +561,23 @@ export function enumValue<T extends Record<string, string>>(values: T, raw: unkn
 
     return (Object.values(values) as string[]).includes(raw) ? (raw as T[keyof T]) : null
 }
+
+/** Status de um arquivo do storage (`/files`). */
+export const FileStatus = {
+    /** Reservado: esperando os bytes e o `/process`. */
+    Pending: "pending",
+    Processing: "processing",
+    /** Pronto: o `id` já serve de `file_id`. */
+    Ready: "ready",
+    Failed: "failed",
+} as const
+export type FileStatus = (typeof FileStatus)[keyof typeof FileStatus]
+
+/** Tipos que sobem por `POST /files`. Figurinha e voz saem de imagem e áudio com o preset certo. */
+export const UploadType = {
+    Image: "image",
+    Video: "video",
+    Audio: "audio",
+    Document: "document",
+} as const
+export type UploadType = (typeof UploadType)[keyof typeof UploadType]

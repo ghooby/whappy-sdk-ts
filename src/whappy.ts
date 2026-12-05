@@ -4,6 +4,7 @@ import { Blocklist } from "./resources/blocklist.js"
 import { Chats } from "./resources/chats.js"
 import { Communities } from "./resources/communities.js"
 import { Contacts } from "./resources/contacts.js"
+import { Files } from "./resources/files.js"
 import { Groups } from "./resources/groups.js"
 import { Media } from "./resources/media.js"
 import { Messages } from "./resources/messages.js"
@@ -75,6 +76,8 @@ export class Whappy {
     /** `/pictures/{wid}` — foto de perfil de contato, grupo ou comunidade. Exige instância. */
     readonly pictures: Pictures
 
+    /** `/files/*` — storage da organização: suba uma vez, envie pelo `id`. NÃO exige instância. */
+    readonly files: Files
     /** `/media/download` — baixar mídia de mensagem recebida. Exige instância. */
     readonly media: Media
 
@@ -114,6 +117,7 @@ export class Whappy {
         this.blocklist = new Blocklist(client)
         this.contacts = new Contacts(client)
         this.pictures = new Pictures(client)
+        this.files = new Files(client)
         this.media = new Media(client)
         this.chats = new Chats(client)
         this.groups = new Groups(client)

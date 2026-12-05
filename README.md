@@ -75,6 +75,7 @@ O SDK tenta de novo até `maxRetries` vezes, respeitando o `Retry-After`:
 | `blocklist` | `list`, `block`, `unblock` | `/blocklist*` |
 | `contacts` | `list`, `get`, `check` | `/contacts`, `/contacts/{wid}`, `/contacts/check` |
 | `pictures` | `get` | `/pictures/{wid}` |
+| `files` | `upload`, `list`, `get`, `create`, `process`, `keep`, `delete` | `/files*` (sem instância) |
 | `media` | `download` | `/media/download` |
 | `chats` | `mute`, `unmute`, `pin`, `unpin`, `archive`, `unarchive`, `markRead`, `markUnread`, `delete`, `presence`, `disappearing` | `/chats/{wid}*` |
 | `groups` | `list`, `create`, `get`, `update`, `photo`, `removePhoto`, `setting`, `ephemeral`, `participants`, `requests`, `resolveRequests`, `invite`, `leave`, `inviteInfo`, `join` | `/groups*` |
@@ -90,14 +91,14 @@ Cada API Key tem seus scopes. Sem o scope, a API responde `403` (`MISSING_SCOPE`
 | Scope | Libera |
 |---|---|
 | `messages:read` | `messages.list()`, `messages.get()` |
-| `messages:write` | os demais `messages.*` e `status.*` (menos `status.audience()`) |
+| `messages:write` | os demais `messages.*`, `status.*` (menos `status.audience()`) e as escritas de `files.*` |
 | `profile:write` | `blocklist.block/unblock`, `profile.update/photo/updatePrivacy/disappearing` |
 | `session:write` | `session.connect/disconnect/unpair`, `preferences.update()`, `pairing.*` |
 | `groups:write` | as escritas de `groups.*` e `communities.*` |
 | `chats:write` | `chats.*` |
 | `webhooks:read` / `webhooks:write` | ler / escrever `webhooks.*`. Um não libera o outro |
 
-As demais leituras (sessão, perfis, bloqueados, grupos, contatos, fotos, público de status) funcionam com qualquer API Key válida.
+As demais leituras (sessão, perfis, bloqueados, grupos, contatos, fotos, público de status, arquivos) funcionam com qualquer API Key válida.
 
 ## Mensagens: `whappy.messages`
 
@@ -241,6 +242,33 @@ await whappy.profile.disappearing("7d")               // conversas novas já nas
 const other = await whappy.profile.contact("5511999999999@s.whatsapp.net")
 const business = await whappy.profile.business("5511999999999@s.whatsapp.net")
 ```
+
+## Arquivos: `whappy.files`
+
+Suba o arquivo uma vez e envie o `id` no lugar da URL, em vez de mandar URL ou base64 em todo envio. Arquivo é da organização: não precisa de instância.
+
+```ts
+import { readFile } from "node:fs/promises"
+import { UploadType } from "@whappy/sdk"
+
+// calcula tamanho e SHA-256, reserva, manda os bytes pra URL assinada e processa
+const file = await whappy.files.upload({
+    content: await readFile("catalogo.jpg"),
+    name: "catalogo.jpg",
+    type: UploadType.Image,
+    mime: "image/jpeg",
+})
+
+await whappy.messages.image("5514996123456", file.id) // o id vai no lugar da URL
+
+// figurinha e nota de voz: suba imagem/áudio e processe com o preset; o id da variante vai no envio
+const voice = await whappy.files.upload({ content, name: "oi.ogg", type: UploadType.Audio, mime: "audio/ogg", preset: "chat-voice" })
+const ready = await whappy.files.get(voice.id) // status "ready" → ready.variants[0].id
+
+await whappy.files.keep("fil_…") // mídia baixada de mensagem recebida deixa de expirar
+```
+
+`upload` devolve o arquivo com status `processing` ou `ready`. Mandar um `id` que ainda está processando funciona: o envio espera o processamento.
 
 ## Bloqueados, contatos, fotos e mídia
 
@@ -395,7 +423,7 @@ event.attempt     // 1, 2, …
 
 ```
 Whappy ── messages / status / pairing / session / preferences / profile / blocklist / contacts /
-   │      pictures / media / chats / groups / communities / webhooks
+   │      pictures / files / media / chats / groups / communities / webhooks
    │      (recursos: montam a chamada e hidratam os modelos)
    │
    └─ Client ── auth, X-Instance-ID, JSON, retry, status → erro

@@ -4,6 +4,7 @@ import {
     DownloadMode,
     ExpirationDuration,
     enumValue,
+    FileStatus,
     GroupParticipation,
     GroupType,
     HealthState,
@@ -287,6 +288,40 @@ export interface MediaFile {
     readonly height: number | null
     readonly duration: number | null
     readonly pages: number | null
+}
+
+/** Versão gerada por `/files/{id}/process` com preset. O `id` também é `file_id`. */
+export interface FileVariant {
+    readonly id: string
+    readonly preset: string
+    readonly url: string | null
+}
+
+/** Arquivo do storage da organização (`/files`). O `id` é o `file_id` dos envios. */
+export interface StoredFile {
+    readonly id: string
+    readonly object: string
+    readonly name: string
+    /** `image`, `video`, `audio`, `document`, `sticker` ou `voice`. */
+    readonly type: string
+    /** `original` no que você subiu; o preset nas variantes. */
+    readonly preset: string
+    readonly mime: string
+    readonly extension: string
+    readonly size: number
+    /** SHA-256 do conteúdo, em hexadecimal. */
+    readonly hash: string
+    readonly source: string
+    readonly status: FileStatus | null
+    readonly url: string | null
+    /** Medidas lidas no processamento (`width`, `height`, `duration`, `pages`…). */
+    readonly properties: Record<string, unknown> | null
+    readonly thumbnail: { readonly id: string; readonly url: string | null } | null
+    readonly variants: FileVariant[]
+    /** `null` = não expira. */
+    readonly expiresAt: Date | null
+    readonly processedAt: Date | null
+    readonly createdAt: Date | null
 }
 
 /** Uma pessoa no WhatsApp. `wid` é o JID de telefone quando existe, senão o LID. */
@@ -749,6 +784,35 @@ export function toDelivery(data: Raw): Delivery {
 
 export function toDeliveryEvent(data: Raw): DeliveryEvent {
     return { id: string(data.id), type: string(data.type), topic: nullableString(data.topic) }
+}
+
+export function toStoredFile(data: Raw): StoredFile {
+    const thumbnail = nullableMap(data.thumbnail)
+
+    return {
+        id: string(data.id),
+        object: string(data.object, "file"),
+        name: string(data.name),
+        type: string(data.type),
+        preset: string(data.preset),
+        mime: string(data.mime),
+        extension: string(data.extension),
+        size: int(data.size),
+        hash: string(data.hash),
+        source: string(data.source),
+        status: enumValue(FileStatus, data.status),
+        url: nullableString(data.url),
+        properties: nullableMap(data.properties),
+        thumbnail: thumbnail ? { id: string(thumbnail.id), url: nullableString(thumbnail.url) } : null,
+        variants: list(data.variants).map((entry) => {
+            const variant = map(entry)
+
+            return { id: string(variant.id), preset: string(variant.preset), url: nullableString(variant.url) }
+        }),
+        expiresAt: date(data.expires_at),
+        processedAt: date(data.processed_at),
+        createdAt: date(data.created_at),
+    }
 }
 
 // Helpers de hidratação — os mesmos do `Model` do SDK PHP.

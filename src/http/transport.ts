@@ -8,7 +8,8 @@ export interface HttpRequest {
     method: HttpMethod
     url: string
     headers: Record<string, string>
-    body: string | null
+    /** JSON serializado; bytes só no `PUT` do upload (`files.upload`). */
+    body: string | Uint8Array | null
     /** Timeout total, em milissegundos. */
     timeout: number
 }
@@ -51,7 +52,7 @@ export class FetchTransport implements Transport {
             response = await this.fetch(request.url, {
                 method: request.method,
                 headers: request.headers,
-                body: request.body,
+                body: request.body as BodyInit | null,
                 redirect: "manual",
                 signal: AbortSignal.timeout(request.timeout),
             })

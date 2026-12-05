@@ -93,6 +93,25 @@ export class Client {
         }
     }
 
+    /**
+     * `PUT` dos bytes numa URL assinada do storage (`urls.upload` de
+     * `POST /files`). Sem `X-Api-Key` — a assinatura está na URL — e sem retry:
+     * a URL vale 15 minutos e um erro aqui quase sempre é URL vencida.
+     */
+    async put(url: string, content: Uint8Array, contentType: string): Promise<void> {
+        const response = await this.transport.send({
+            method: "PUT",
+            url,
+            headers: { "Content-Type": contentType },
+            body: content,
+            timeout: this.config.timeout,
+        })
+
+        if (response.status < 200 || response.status >= 300) {
+            throw new WhappyError(`Falha ao enviar o arquivo pro storage (HTTP ${response.status}).`)
+        }
+    }
+
     private shouldRetry(method: string, status: number, attempt: number): boolean {
         if (attempt >= this.config.maxRetries) {
             return false

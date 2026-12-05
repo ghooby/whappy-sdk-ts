@@ -13,6 +13,7 @@ import {
 import {
     client,
     FakeTransport,
+    fileData,
     groupData,
     healthResponse,
     instanceData,
@@ -42,7 +43,7 @@ interface Route {
 
 const profileData = { wid: C, jid: C, lid: "1@lid", phone: "5511999999999", about: "Oi", picture: "", business: false }
 
-/** As 87 operações do openapi.json, uma linha cada. */
+/** As 93 operações do openapi.json, uma linha cada. */
 const routes: Route[] = [
     // Messages: envio
     ...["text", "image", "video", "audio", "voice", "document", "sticker"].map(
@@ -680,12 +681,68 @@ const routes: Route[] = [
         response: ok(webhookData()),
         instance: false,
     },
+    {
+        operation: "GET /files",
+        call: (w) => w.files.list({ page: 2 }),
+        url: "/files?page=2",
+        body: null,
+        response: pageOf([fileData()]),
+        instance: false,
+    },
+    {
+        operation: "POST /files",
+        call: (w) =>
+            w.files.create({
+                name: "a.jpg",
+                type: "image",
+                mime: "image/jpeg",
+                extension: "jpg",
+                hash: "ab".repeat(32),
+                size: 10,
+            }),
+        url: "/files",
+        body: { name: "a.jpg", type: "image", mime: "image/jpeg", extension: "jpg", hash: "ab".repeat(32), size: 10 },
+        response: { ...ok(fileData()), urls: { upload: "https://storage.test/put" } },
+        instance: false,
+    },
+    {
+        operation: "GET /files/{file}",
+        call: (w) => w.files.get("fil_1"),
+        url: "/files/fil_1",
+        body: null,
+        response: ok(fileData()),
+        instance: false,
+    },
+    {
+        operation: "DELETE /files/{file}",
+        call: (w) => w.files.delete("fil_1"),
+        url: "/files/fil_1",
+        body: null,
+        response: ok(null),
+        instance: false,
+    },
+    {
+        operation: "POST /files/{file}/process",
+        call: (w) => w.files.process("fil_1", "chat-sticker"),
+        url: "/files/fil_1/process",
+        body: { preset: "chat-sticker" },
+        response: ok(fileData({ status: "processing" })),
+        instance: false,
+    },
+    {
+        operation: "POST /files/{file}/keep",
+        call: (w) => w.files.keep("fil_1"),
+        url: "/files/fil_1/keep",
+        body: null,
+        response: ok(fileData()),
+        instance: false,
+    },
 ]
 
 describe("rotas", () => {
-    it("cobre as 87 operações do OpenAPI, sem repetir", () => {
-        expect(routes).toHaveLength(87)
-        expect(new Set(routes.map((route) => route.operation)).size).toBe(87)
+    it("cobre as 93 operações do OpenAPI, sem repetir", () => {
+        expect(routes).toHaveLength(93)
+        expect(new Set(routes.map((route) => route.operation)).size).toBe(93)
     })
 
     it.each(routes.map((route) => [route.operation, route] as const))("%s", async (operation, route) => {

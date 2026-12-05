@@ -5,6 +5,7 @@ import {
     DeliverySource,
     DownloadMode,
     ExpirationDuration,
+    FileStatus,
     GoneError,
     GroupParticipation,
     GroupType,
@@ -15,11 +16,13 @@ import {
     PrivacyValue,
     ReadMessagesMode,
     StatusType,
+    UploadType,
     WebhookType,
 } from "../src/index.js"
 import {
     client,
     FakeTransport,
+    fileData,
     groupData,
     instanceData,
     messageResponse,
@@ -565,5 +568,102 @@ describe("webhooks (gerenciamento)", () => {
         const transport = new FakeTransport().push({ code: "MISSING_SCOPE", message: "Missing scope." }, 403)
 
         await expect(client(transport, null).webhooks.list()).rejects.toBeInstanceOf(PermissionError)
+    })
+})
+
+describe("files", () => {
+    it("upload reserva com tamanho e sha256, manda os bytes sem a API Key e processa", async () => {
+        const transport = new FakeTransport()
+            .push({ ...ok(fileData()), urls: { upload: "https://storage.test/files/abc.jpg?sig=1" } }, 201)
+            .pushRaw({ status: 200, headers: {}, body: "" })
+            .push(ok(fileData({ status: "processing" })), 202)
+
+        const file = await client(transport, null).files.upload({
+            content: new TextEncoder().encode("abc"),
+            name: "Catalogo.JPG",
+            type: UploadType.Image,
+            mime: "image/jpeg",
+        })
+
+        const [reserve, put, process] = transport.calls
+        expect(JSON.parse(String(reserve?.body))).toStrictEqual({
+            name: "Catalogo.JPG",
+            type: "image",
+            mime: "image/jpeg",
+            extension: "jpg",
+            hash: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            size: 3,
+        })
+        expect(put?.method).toBe("PUT")
+        expect(put?.url).toBe("https://storage.test/files/abc.jpg?sig=1")
+        expect(put?.headers).toStrictEqual({ "Content-Type": "image/jpeg" })
+        expect(new TextDecoder().decode(put?.body as Uint8Array)).toBe("abc")
+        expect(process?.url).toBe("https://api.whappy.dev/v1/files/fil_01k9x2q8m4n6p7r3s5t2v8w0yz/process")
+        expect(process?.body).toBeNull()
+        expect(file.status).toBe(FileStatus.Processing)
+    })
+
+    it("upload aceita Blob e repassa o preset", async () => {
+        const transport = new FakeTransport()
+            .push({ ...ok(fileData()), urls: { upload: "https://storage.test/put" } }, 201)
+            .pushRaw({ status: 200, headers: {}, body: "" })
+            .push(ok(fileData({ status: "ready" })))
+
+        await client(transport, null).files.upload({
+            content: new Blob(["abc"]),
+            name: "a.ogg",
+            type: UploadType.Audio,
+            mime: "audio/ogg",
+            preset: "chat-voice",
+        })
+
+        expect(transport.lastBody()).toStrictEqual({ preset: "chat-voice" })
+    })
+
+    it("upload falha quando o storage recusa o PUT", async () => {
+        const transport = new FakeTransport()
+            .push({ ...ok(fileData()), urls: { upload: "https://storage.test/put" } }, 201)
+            .pushRaw({ status: 403, headers: {}, body: "<Error>expired</Error>" })
+
+        await expect(
+            client(transport, null).files.upload({
+                content: new Uint8Array([1]),
+                name: "a.pdf",
+                type: UploadType.Document,
+                mime: "application/pdf",
+            }),
+        ).rejects.toThrow("HTTP 403")
+        expect(transport.calls).toHaveLength(2)
+    })
+
+    it("hidrata status, miniatura, variantes e datas", async () => {
+        const transport = new FakeTransport().push(
+            ok(
+                fileData({
+                    status: "ready",
+                    url: "https://files.test/a.jpg",
+                    properties: { width: 10, height: 20 },
+                    thumbnail: { id: "fil_t", url: "https://files.test/t.jpg" },
+                    variants: [{ id: "fil_v", preset: "chat-sticker", url: "https://files.test/v.webp" }],
+                    expires_at: "2026-12-10T00:00:00.000000Z",
+                    processed_at: "2026-12-05T14:02:11.000000Z",
+                }),
+            ),
+        )
+
+        const file = await client(transport, null).files.get("fil_01")
+
+        expect(file.status).toBe(FileStatus.Ready)
+        expect(file.properties).toStrictEqual({ width: 10, height: 20 })
+        expect(file.thumbnail).toStrictEqual({ id: "fil_t", url: "https://files.test/t.jpg" })
+        expect(file.variants).toStrictEqual([{ id: "fil_v", preset: "chat-sticker", url: "https://files.test/v.webp" }])
+        expect(file.expiresAt?.toISOString()).toBe("2026-12-10T00:00:00.000Z")
+        expect(transport.last().headers["X-Instance-ID"]).toBeUndefined()
+    })
+
+    it("sem messages:write vira PermissionError", async () => {
+        const transport = new FakeTransport().push({ code: "MISSING_SCOPE", message: "Missing scope." }, 403)
+
+        await expect(client(transport, null).files.keep("fil_1")).rejects.toBeInstanceOf(PermissionError)
     })
 })

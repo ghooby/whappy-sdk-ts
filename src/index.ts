@@ -16,6 +16,7 @@ export type {
     Contact,
     Delivery,
     DeliveryEvent,
+    FileVariant,
     Group,
     GroupParticipant,
     GroupRequest,
@@ -41,6 +42,7 @@ export type {
     Star,
     StatusAudience,
     StatusPosted,
+    StoredFile,
     UpdatedPicture,
     Webhook as WebhookResult,
 } from "./models.js"
@@ -49,6 +51,8 @@ export type * from "./resources/chats.js"
 export { Chats } from "./resources/chats.js"
 export { Communities } from "./resources/communities.js"
 export { Contacts } from "./resources/contacts.js"
+export type * from "./resources/files.js"
+export { Files } from "./resources/files.js"
 export type * from "./resources/groups.js"
 export { Groups } from "./resources/groups.js"
 export type * from "./resources/media.js"
