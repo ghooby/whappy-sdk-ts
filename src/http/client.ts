@@ -1,6 +1,6 @@
 import { version } from "../../package.json"
 import { ApiError, MissingInstanceError, WhappyError } from "../errors.js"
-import type { HttpResponse, Transport } from "./transport.js"
+import type { HttpMethod, HttpResponse, Transport } from "./transport.js"
 
 /** Versão do SDK (vem do package.json no build), enviada no User-Agent. */
 export const VERSION: string = version
@@ -21,8 +21,11 @@ export interface Config {
 
 /** Descrição pura de uma chamada, independente de transporte. */
 export interface ApiRequest {
-    method: "GET" | "POST" | "DELETE"
+    method: HttpMethod
+    /** Caminho relativo à base. Segmentos dinâmicos já devem vir codificados (`encodeURIComponent`). */
     path: string
+    /** Query string; `undefined`/`null` são omitidos e booleanos viram `true`/`false`. */
+    query?: Record<string, string | number | boolean | null | undefined>
     body?: Record<string, unknown>
     /** A rota exige o header `X-Instance-ID`. */
     requiresInstance?: boolean
@@ -65,7 +68,7 @@ export class Client {
             headers["Content-Type"] = "application/json"
         }
 
-        const url = `${this.config.baseUrl.replace(/\/+$/, "")}/${request.path.replace(/^\/+/, "")}`
+        const url = `${this.config.baseUrl.replace(/\/+$/, "")}/${request.path.replace(/^\/+/, "")}${queryString(request.query)}`
         const body = request.body !== undefined ? JSON.stringify(request.body) : null
 
         for (let attempt = 0; ; attempt++) {
@@ -97,6 +100,24 @@ export class Client {
 
         return status === 429 || (status >= 500 && method === "GET")
     }
+}
+
+function queryString(query: ApiRequest["query"]): string {
+    if (query === undefined) {
+        return ""
+    }
+
+    const params = new URLSearchParams()
+
+    for (const [name, value] of Object.entries(query)) {
+        if (value !== undefined && value !== null) {
+            params.append(name, String(value))
+        }
+    }
+
+    const encoded = params.toString()
+
+    return encoded === "" ? "" : `?${encoded}`
 }
 
 function parseJson(response: HttpResponse): Record<string, unknown> {

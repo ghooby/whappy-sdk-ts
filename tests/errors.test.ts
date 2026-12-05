@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest"
 import {
     ApiError,
     AuthenticationError,
+    ConflictError,
+    GoneError,
     NotFoundError,
     PermissionError,
     RateLimitError,
@@ -16,7 +18,8 @@ describe("ApiError.fromResponse", () => {
         [401, AuthenticationError],
         [403, PermissionError],
         [404, NotFoundError],
-        [409, ApiError],
+        [409, ConflictError],
+        [410, GoneError],
         [422, ValidationError],
         [429, RateLimitError],
         [500, ApiError],
@@ -42,5 +45,25 @@ describe("ApiError.fromResponse", () => {
         expect(error.errorsFor("text")).toStrictEqual(["single"])
         expect(error.errorsFor("nope")).toStrictEqual([])
         expect(error.message).toBe("A API Whappy respondeu com erro 422.")
+    })
+
+    it("403 MISSING_SCOPE continua PermissionError e é identificável", () => {
+        const scope = ApiError.fromResponse(json(403, { code: "MISSING_SCOPE", message: "Missing scope." }))
+        const admin = ApiError.fromResponse(json(403, { code: "GROUP_NOT_ADMIN", message: "Not admin." }))
+
+        expect(scope).toBeInstanceOf(PermissionError)
+        expect((scope as PermissionError).isMissingScope).toBe(true)
+        expect(admin).toBeInstanceOf(PermissionError)
+        expect((admin as PermissionError).isMissingScope).toBe(false)
+    })
+
+    it("409 e 410 continuam sendo ApiError", () => {
+        const conflict = ApiError.fromResponse(json(409, { code: "INSTANCE_NOT_CONNECTED", message: "Offline." }))
+        const gone = ApiError.fromResponse(json(410, { code: "MEDIA_EXPIRED", message: "Expired." }))
+
+        expect(conflict).toBeInstanceOf(ApiError)
+        expect(conflict.errorCode).toBe("INSTANCE_NOT_CONNECTED")
+        expect(gone).toBeInstanceOf(ApiError)
+        expect(gone.errorCode).toBe("MEDIA_EXPIRED")
     })
 })

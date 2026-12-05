@@ -1,11 +1,24 @@
 import {
+    AudienceMode,
+    DeliverySource,
+    DownloadMode,
+    ExpirationDuration,
     enumValue,
+    GroupParticipation,
+    GroupType,
     HealthState,
     InstanceStatus,
     InstanceType,
     MessageContext,
     MessageStatus,
     MessageType,
+    PersonKind,
+    PinDuration,
+    PrivacyValue,
+    ReadMessagesMode,
+    ReadStatusMode,
+    StatusType,
+    WebhookType,
 } from "./enums.js"
 
 // Respostas da API já convertidas: snake_case → camelCase, datas ISO-8601 →
@@ -126,6 +139,267 @@ export interface HealthSession {
     readonly messages: Record<string, number>
 }
 
+/** Página de uma listagem paginada (`GET /messages`, `GET /webhooks`, entregas). */
+export interface Page<T> {
+    readonly data: T[]
+    readonly meta: PageMeta
+    readonly links: PageLinks
+}
+
+export interface PageMeta {
+    readonly currentPage: number
+    readonly lastPage: number
+    readonly perPage: number
+    readonly total: number
+    readonly from: number | null
+    readonly to: number | null
+    readonly path: string
+}
+
+export interface PageLinks {
+    readonly first: string
+    readonly last: string
+    readonly prev: string | null
+    readonly next: string | null
+}
+
+/** Resultado de `messages.star()`. */
+export interface Star {
+    readonly starred: boolean
+}
+
+/** Resultado de `messages.pin()`. `duration` é `null` ao desafixar. */
+export interface Pin {
+    readonly pinned: boolean
+    readonly duration: PinDuration | null
+}
+
+/** Status (story) postado. Guarde o `wid` para apagar depois. */
+export interface StatusPosted {
+    readonly wid: string
+    readonly type: StatusType | null
+    readonly postedAt: Date | null
+}
+
+/** Quem recebe seus status: a regra (`mode` + `list`) e quem receberia agora (`recipients`). */
+export interface StatusAudience {
+    readonly mode: AudienceMode | null
+    readonly list: string[]
+    readonly recipients: string[]
+}
+
+/** Perfil do seu número (`GET /profile`) ou de um contato (`GET /contacts/{wid}/profile`). */
+export interface Profile {
+    readonly wid: string
+    readonly jid: string | null
+    readonly lid: string | null
+    readonly phone: string | null
+    readonly about: string | null
+    readonly picture: string | null
+    readonly business: boolean
+}
+
+/** Perfil comercial de um contato (`GET /contacts/{wid}/business`). */
+export interface BusinessProfile {
+    readonly wid: string
+    readonly address: string | null
+    readonly email: string | null
+    readonly categories: Array<{ readonly id: string; readonly name: string }>
+    readonly options: Record<string, string>
+    readonly hoursTimeZone: string | null
+    readonly hours: BusinessHours[]
+}
+
+export interface BusinessHours {
+    readonly dayOfWeek: string
+    readonly mode: string
+    readonly openTime: string | null
+    readonly closeTime: string | null
+}
+
+/** Privacidade do seu número (`GET`/`PATCH /profile/privacy`). */
+export interface PrivacySettings {
+    readonly lastSeen: PrivacyValue | null
+    readonly online: PrivacyValue | null
+    readonly profile: PrivacyValue | null
+    readonly status: PrivacyValue | null
+    readonly groupAdd: PrivacyValue | null
+    readonly readReceipts: PrivacyValue | null
+    readonly callAdd: PrivacyValue | null
+}
+
+/** Preferências da conexão: o que ela faz sozinha (`GET`/`PATCH /preferences`). */
+export interface Preferences {
+    /** Importa o histórico de conversas. Vale no próximo pareamento. */
+    readonly history: boolean
+    /** Histórico completo em vez do recente; só junto com `history`. Vale no próximo pareamento. */
+    readonly historyFull: boolean
+    readonly download: { readonly mode: DownloadMode | null }
+    readonly online: { readonly enabled: boolean }
+    readonly read: { readonly messages: ReadMessagesMode | null; readonly status: ReadStatusMode | null }
+    readonly calls: { readonly reject: boolean; readonly message: string | null }
+}
+
+/** Contato sincronizado pela conexão (`GET /contacts`). */
+export interface Contact {
+    readonly wid: string
+    readonly jid: string | null
+    readonly lid: string | null
+    readonly phone: string | null
+    readonly name: string | null
+    readonly short: string | null
+    readonly notify: string | null
+    readonly organization: string | null
+    readonly self: boolean
+    readonly hidden: boolean
+}
+
+/** Resultado de `contacts.check()` para um telefone. */
+export interface PhoneStatus {
+    readonly original: string
+    readonly jid: string | null
+    readonly phone: string | null
+    readonly exists: boolean
+    readonly isBusiness: boolean
+    readonly verifiedName: string | null
+}
+
+/** Foto de perfil (`GET /pictures/{wid}`). A URL é do CDN do WhatsApp e expira rápido. */
+export interface Picture {
+    readonly url: string
+}
+
+/** Foto recém-trocada (`PUT /profile/photo`, `PUT /groups/{wid}/photo`). */
+export interface UpdatedPicture {
+    readonly id: string
+}
+
+/** Arquivo salvo no storage da Whappy (`POST /media/download`). */
+export interface MediaFile {
+    readonly id: string
+    readonly name: string | null
+    readonly mime: string | null
+    readonly extension: string | null
+    readonly size: number | null
+    readonly sha256: string | null
+    readonly url: string | null
+    readonly width: number | null
+    readonly height: number | null
+    readonly duration: number | null
+    readonly pages: number | null
+}
+
+/** Uma pessoa no WhatsApp. `wid` é o JID de telefone quando existe, senão o LID. */
+export interface Person {
+    readonly wid: string
+    readonly jid: string | null
+    readonly lid: string | null
+    readonly phone: string | null
+    readonly name: string | null
+    readonly kind: PersonKind | null
+    readonly self: boolean
+}
+
+/** Participante de um grupo, com o papel dele. */
+export interface GroupParticipant {
+    readonly jid: string | null
+    readonly lid: string | null
+    readonly phone: string | null
+    readonly name: string | null
+    readonly self: boolean
+    readonly participation: GroupParticipation | null
+}
+
+/** Grupo ou comunidade (comunidade é um grupo com `type` = `community`). */
+export interface Group {
+    readonly wid: string
+    readonly owner: Person | null
+    readonly type: GroupType | null
+    /** Papel da sua conexão no grupo. */
+    readonly participation: GroupParticipation | null
+    readonly name: string | null
+    readonly description: string | null
+    /** Só admins mandam mensagem. */
+    readonly announce: boolean
+    readonly hidden: boolean
+    /** Só admins editam as informações. */
+    readonly locked: boolean
+    /** Só admins adicionam participantes. */
+    readonly restricted: boolean
+    /** Entrada precisa de aprovação. */
+    readonly approval: boolean
+    readonly messageExpiration: {
+        readonly enabled: boolean
+        readonly expiration: number
+        readonly duration: ExpirationDuration | null
+    } | null
+    /** Comunidade dona, quando há. */
+    readonly parentWid: string | null
+    readonly createdAt: Date | null
+    /** Só vem preenchido com `participants: true`. */
+    readonly participants: GroupParticipant[]
+}
+
+/** Pedido de entrada pendente num grupo. */
+export interface GroupRequest {
+    readonly requester: Person
+    readonly requestedAt: Date | null
+}
+
+/** Resultado de `communities.link()`. */
+export interface CommunityLink {
+    readonly linked: string[]
+    readonly failed: string[]
+}
+
+/** Resultado de `communities.unlink()`. */
+export interface CommunityUnlink {
+    readonly unlinked: string[]
+    readonly failed: string[]
+}
+
+/** Webhook da organização (`/webhooks`). `secret` (`whsec_…`) assina as entregas: trate como senha. */
+export interface Webhook {
+    readonly id: string
+    readonly object: string
+    readonly name: string
+    readonly url: string
+    /** Topics assinados. `*` no fim vale como curinga; `*` sozinho assina tudo. */
+    readonly events: string[]
+    readonly secret: string
+    readonly enabled: boolean
+    readonly type: WebhookType | null
+    /** IDs das conexões, só em webhook `scoped`. */
+    readonly instances: string[]
+    readonly createdAt: Date | null
+    readonly updatedAt: Date | null
+}
+
+/** Uma tentativa de entrega de webhook. */
+export interface Delivery {
+    readonly id: string
+    readonly object: string
+    readonly source: DeliverySource | null
+    /** Status HTTP que seu servidor respondeu. */
+    readonly code: number | null
+    readonly success: boolean
+    /** Duração em milissegundos. */
+    readonly duration: number | null
+    readonly attempt: number
+    readonly error: string | null
+    readonly responseBody: string | null
+    readonly event: DeliveryEvent
+    readonly createdAt: Date | null
+    readonly updatedAt: Date | null
+}
+
+/** Evento de uma entrega (use `id` em `webhooks.resend()`). */
+export interface DeliveryEvent {
+    readonly id: string
+    readonly type: string
+    readonly topic: string | null
+}
+
 export function toMessage(data: Raw): Message {
     const instance = nullableMap(data.instance)
 
@@ -229,6 +503,254 @@ export function toHealth(data: Raw): Health {
     }
 }
 
+export function toPage<T>(body: Raw, item: (data: Raw) => T): Page<T> {
+    const meta = map(body.meta)
+    const links = map(body.links)
+
+    return {
+        data: list(body.data).map((entry) => item(map(entry))),
+        meta: {
+            currentPage: int(meta.current_page),
+            lastPage: int(meta.last_page),
+            perPage: int(meta.per_page),
+            total: int(meta.total),
+            from: nullableInt(meta.from),
+            to: nullableInt(meta.to),
+            path: string(meta.path),
+        },
+        links: {
+            first: string(links.first),
+            last: string(links.last),
+            prev: nullableString(links.prev),
+            next: nullableString(links.next),
+        },
+    }
+}
+
+export function toStar(data: Raw): Star {
+    return { starred: Boolean(data.starred) }
+}
+
+export function toPin(data: Raw): Pin {
+    return { pinned: Boolean(data.pinned), duration: enumValue(PinDuration, data.duration) }
+}
+
+export function toStatusPosted(data: Raw): StatusPosted {
+    return { wid: string(data.wid), type: enumValue(StatusType, data.type), postedAt: date(data.posted_at) }
+}
+
+export function toStatusAudience(data: Raw): StatusAudience {
+    return { mode: enumValue(AudienceMode, data.mode), list: strings(data.list), recipients: strings(data.recipients) }
+}
+
+export function toProfile(data: Raw): Profile {
+    return {
+        wid: string(data.wid),
+        jid: nullableString(data.jid),
+        lid: nullableString(data.lid),
+        phone: nullableString(data.phone),
+        about: nullableString(data.about),
+        picture: nullableString(data.picture),
+        business: Boolean(data.business),
+    }
+}
+
+export function toBusinessProfile(data: Raw): BusinessProfile {
+    return {
+        wid: string(data.wid),
+        address: nullableString(data.address),
+        email: nullableString(data.email),
+        categories: list(data.categories).map((entry) => {
+            const category = map(entry)
+
+            return { id: string(category.id), name: string(category.name) }
+        }),
+        options: Object.fromEntries(Object.entries(map(data.options)).map(([key, value]) => [key, String(value)])),
+        hoursTimeZone: nullableString(data.hours_time_zone),
+        hours: list(data.hours).map((entry) => {
+            const hours = map(entry)
+
+            return {
+                dayOfWeek: string(hours.day_of_week),
+                mode: string(hours.mode),
+                openTime: nullableString(hours.open_time),
+                closeTime: nullableString(hours.close_time),
+            }
+        }),
+    }
+}
+
+export function toPrivacySettings(data: Raw): PrivacySettings {
+    return {
+        lastSeen: enumValue(PrivacyValue, data.last_seen),
+        online: enumValue(PrivacyValue, data.online),
+        profile: enumValue(PrivacyValue, data.profile),
+        status: enumValue(PrivacyValue, data.status),
+        groupAdd: enumValue(PrivacyValue, data.group_add),
+        readReceipts: enumValue(PrivacyValue, data.read_receipts),
+        callAdd: enumValue(PrivacyValue, data.call_add),
+    }
+}
+
+export function toPreferences(data: Raw): Preferences {
+    const download = map(data.download)
+    const online = map(data.online)
+    const read = map(data.read)
+    const calls = map(data.calls)
+
+    return {
+        history: Boolean(data.history),
+        historyFull: Boolean(data.history_full),
+        download: { mode: enumValue(DownloadMode, download.mode) },
+        online: { enabled: Boolean(online.enabled) },
+        read: { messages: enumValue(ReadMessagesMode, read.messages), status: enumValue(ReadStatusMode, read.status) },
+        calls: { reject: Boolean(calls.reject), message: nullableString(calls.message) },
+    }
+}
+
+export function toContact(data: Raw): Contact {
+    return {
+        wid: string(data.wid),
+        jid: nullableString(data.jid),
+        lid: nullableString(data.lid),
+        phone: nullableString(data.phone),
+        name: nullableString(data.name),
+        short: nullableString(data.short),
+        notify: nullableString(data.notify),
+        organization: nullableString(data.organization),
+        self: Boolean(data.self),
+        hidden: Boolean(data.hidden),
+    }
+}
+
+export function toPhoneStatus(data: Raw): PhoneStatus {
+    return {
+        original: string(data.original),
+        jid: nullableString(data.jid),
+        phone: nullableString(data.phone),
+        exists: Boolean(data.exists),
+        isBusiness: Boolean(data.is_business),
+        verifiedName: nullableString(data.verified_name),
+    }
+}
+
+export function toPicture(data: Raw): Picture {
+    return { url: string(data.url) }
+}
+
+export function toUpdatedPicture(data: Raw): UpdatedPicture {
+    return { id: string(data.id) }
+}
+
+export function toMediaFile(data: Raw): MediaFile {
+    return {
+        id: string(data.id),
+        name: nullableString(data.name),
+        mime: nullableString(data.mime),
+        extension: nullableString(data.extension),
+        size: nullableInt(data.size),
+        sha256: nullableString(data.sha256),
+        url: nullableString(data.url),
+        width: nullableInt(data.width),
+        height: nullableInt(data.height),
+        duration: nullableInt(data.duration),
+        pages: nullableInt(data.pages),
+    }
+}
+
+export function toPerson(data: Raw): Person {
+    return {
+        wid: string(data.wid),
+        jid: nullableString(data.jid),
+        lid: nullableString(data.lid),
+        phone: nullableString(data.phone),
+        name: nullableString(data.name),
+        kind: enumValue(PersonKind, data.kind),
+        self: Boolean(data.self),
+    }
+}
+
+export function toGroupParticipant(data: Raw): GroupParticipant {
+    return {
+        jid: nullableString(data.jid),
+        lid: nullableString(data.lid),
+        phone: nullableString(data.phone),
+        name: nullableString(data.name),
+        self: Boolean(data.self),
+        participation: enumValue(GroupParticipation, data.participation),
+    }
+}
+
+export function toGroup(data: Raw): Group {
+    const owner = nullableMap(data.owner)
+    const expiration = nullableMap(data.message_expiration)
+
+    return {
+        wid: string(data.wid),
+        owner: owner ? toPerson(owner) : null,
+        type: enumValue(GroupType, data.type),
+        participation: enumValue(GroupParticipation, data.participation),
+        name: nullableString(data.name),
+        description: nullableString(data.description),
+        announce: Boolean(data.announce),
+        hidden: Boolean(data.hidden),
+        locked: Boolean(data.locked),
+        restricted: Boolean(data.restricted),
+        approval: Boolean(data.approval),
+        messageExpiration: expiration
+            ? {
+                  enabled: Boolean(expiration.enabled),
+                  expiration: int(expiration.expiration),
+                  duration: enumValue(ExpirationDuration, expiration.duration),
+              }
+            : null,
+        parentWid: nullableString(data.parent_wid),
+        createdAt: date(data.created_at),
+        participants: list(data.participants).map((entry) => toGroupParticipant(map(entry))),
+    }
+}
+
+export function toGroupRequest(data: Raw): GroupRequest {
+    return { requester: toPerson(map(data.requester)), requestedAt: date(data.requested_at) }
+}
+
+export function toWebhook(data: Raw): Webhook {
+    return {
+        id: string(data.id),
+        object: string(data.object, "webhook"),
+        name: string(data.name),
+        url: string(data.url),
+        events: strings(data.events),
+        secret: string(data.secret),
+        enabled: Boolean(data.enabled),
+        type: enumValue(WebhookType, data.type),
+        instances: strings(data.instances),
+        createdAt: date(data.created_at),
+        updatedAt: date(data.updated_at),
+    }
+}
+
+export function toDelivery(data: Raw): Delivery {
+    return {
+        id: string(data.id),
+        object: string(data.object, "delivery"),
+        source: enumValue(DeliverySource, data.source),
+        code: nullableInt(data.code),
+        success: Boolean(data.success),
+        duration: nullableInt(data.duration),
+        attempt: int(data.attempt),
+        error: nullableString(data.error),
+        responseBody: nullableString(data.response_body),
+        event: toDeliveryEvent(map(data.event)),
+        createdAt: date(data.created_at),
+        updatedAt: date(data.updated_at),
+    }
+}
+
+export function toDeliveryEvent(data: Raw): DeliveryEvent {
+    return { id: string(data.id), type: string(data.type), topic: nullableString(data.topic) }
+}
+
 // Helpers de hidratação — os mesmos do `Model` do SDK PHP.
 
 export function map(value: unknown): Raw {
@@ -267,6 +789,16 @@ export function nullableInt(value: unknown): number | null {
 
 function string(value: unknown, fallback = ""): string {
     return typeof value === "string" ? value : fallback
+}
+
+/** Lista crua (ou vazia). */
+export function list(value: unknown): unknown[] {
+    return Array.isArray(value) ? value : []
+}
+
+/** Lista de strings (ou vazia). */
+export function strings(value: unknown): string[] {
+    return list(value).map(String)
 }
 
 function int(value: unknown): number {

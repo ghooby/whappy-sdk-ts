@@ -156,3 +156,85 @@ export interface Vector {
 
 /** Vetores compartilhados com o SDK PHP — gerados pelo mesmo código que assina os webhooks no Whappy. */
 export const webhookVectors: Vector[] = vectors.vectors
+
+/** Envelope de sucesso `{code, data}`. */
+export function ok(data: unknown = undefined) {
+    return data === undefined ? { code: "SUCCESS" } : { code: "SUCCESS", data }
+}
+
+export function personData() {
+    return {
+        wid: "5514996123456@s.whatsapp.net",
+        jid: "5514996123456@s.whatsapp.net",
+        lid: "123456789012345@lid",
+        phone: "5514996123456",
+        name: "Maria",
+        kind: "contact",
+        self: false,
+    }
+}
+
+export function groupData() {
+    return {
+        wid: "120363000000000000@g.us",
+        owner: { ...personData(), kind: "self", self: true },
+        type: "regular",
+        participation: "owner",
+        name: "Equipe",
+        description: "Grupo da equipe",
+        announce: false,
+        hidden: false,
+        locked: true,
+        restricted: false,
+        approval: true,
+        message_expiration: { enabled: true, expiration: 604800, duration: "7d" },
+        parent_wid: null,
+        created_at: "2026-08-12T23:35:50.000000Z",
+        participants: [
+            {
+                jid: "5514996123456@s.whatsapp.net",
+                lid: "123456789012345@lid",
+                phone: "5514996123456",
+                name: "Maria",
+                self: false,
+                participation: "admin",
+            },
+        ],
+    }
+}
+
+export function webhookData() {
+    return {
+        id: "whk_01j9x8k2m3n4p5q6r7s8t9v0w1",
+        object: "webhook",
+        name: "CRM",
+        url: "https://crm.exemplo.com/whappy",
+        events: ["contact:new/*"],
+        secret: "whsec_abc",
+        enabled: true,
+        type: "scoped",
+        instances: ["ins_01j9x8k2m3n4p5q6r7s8t9v0w1"],
+        created_at: "2026-08-12T23:35:50.000000Z",
+        updated_at: "2026-08-12T23:35:50.000000Z",
+    }
+}
+
+export function pageOf(data: unknown[], page = 1) {
+    return {
+        code: "SUCCESS",
+        data,
+        meta: { current_page: page, last_page: 3, per_page: 24, total: 60, from: 1, to: 24, path: "https://x" },
+        links: { first: "https://x?page=1", last: "https://x?page=3", prev: null, next: "https://x?page=2" },
+    }
+}
+
+export function preferencesData() {
+    return {
+        history: true,
+        history_full: false,
+        download: { mode: "async" },
+        online: { enabled: false },
+        read: { messages: "on_demand", status: "off" },
+        calls: { reject: true, message: "Não atendo ligações." },
+    }
+}

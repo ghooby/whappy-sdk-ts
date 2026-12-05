@@ -52,11 +52,28 @@ describe("hidratação", () => {
         expect(toPing({}).isConnected).toBe(false)
     })
 
-    it("catálogo de eventos espelha o SDK PHP", () => {
-        // Mesma contagem de tests/Unit/ConfigTest.php do whappy-php.
-        expect(Object.keys(EventType)).toHaveLength(28)
-        expect(Object.keys(EventTopic)).toHaveLength(180)
+    it("catálogo de eventos espelha os enums do backend", () => {
+        // Mesma contagem de app/Enums/EventType.php e EventTopic.php do whappy-backend.
+        expect(Object.keys(EventType)).toHaveLength(32)
+        expect(Object.keys(EventTopic)).toHaveLength(215)
+        expect(new Set(Object.values(EventTopic)).size).toBe(215)
         expect(EventTopic.ContactNewText).toBe("contact:new/text")
+
+        for (const type of [
+            "message.reaction",
+            "status.updated",
+            "call.updated",
+            "media.updated",
+            "file.updated",
+            "processing.updated",
+            "privacy.updated",
+            "blocklist.updated",
+        ]) {
+            expect(Object.values(EventType)).toContain(type)
+        }
+
+        expect(EventTopic.BlocklistChanged).toBe("blocklist:changed")
+        expect(Object.values(EventTopic).filter((topic) => topic.startsWith("user:"))).toStrictEqual([])
     })
 })
 

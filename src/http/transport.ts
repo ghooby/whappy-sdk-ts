@@ -1,8 +1,11 @@
 import { TransportError } from "../errors.js"
 
+/** Métodos HTTP usados pela API pública. */
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
+
 /** Requisição já totalmente resolvida (URL absoluta, auth, corpo serializado). */
 export interface HttpRequest {
-    method: "GET" | "POST" | "DELETE"
+    method: HttpMethod
     url: string
     headers: Record<string, string>
     body: string | null

@@ -1,8 +1,19 @@
 import { Client, type Config, DEFAULT_BASE_URL } from "./http/client.js"
 import { FetchTransport, type Transport } from "./http/transport.js"
+import { Blocklist } from "./resources/blocklist.js"
+import { Chats } from "./resources/chats.js"
+import { Communities } from "./resources/communities.js"
+import { Contacts } from "./resources/contacts.js"
+import { Groups } from "./resources/groups.js"
+import { Media } from "./resources/media.js"
 import { Messages } from "./resources/messages.js"
 import { Pairing } from "./resources/pairing.js"
+import { Pictures } from "./resources/pictures.js"
+import { Preferences } from "./resources/preferences.js"
+import { Profile } from "./resources/profile.js"
 import { Session } from "./resources/session.js"
+import { Status } from "./resources/status.js"
+import { Webhooks } from "./resources/webhooks.js"
 
 export interface WhappyOptions {
     /** Instância (`ins_…`) usada nas rotas que exigem `X-Instance-ID`. */
@@ -37,14 +48,47 @@ export interface WhappyOptions {
 export class Whappy {
     readonly config: Config
 
-    /** `/messages/*` — envio. Exige instância. */
+    /** `/messages/*` — enviar, listar, reagir, editar, apagar, ler, favoritar e fixar. Exige instância. */
     readonly messages: Messages
+
+    /** `/status/*` — postar e apagar status (stories). Exige instância. */
+    readonly status: Status
 
     /** `/pairing/*` — criar e parear instâncias. */
     readonly pairing: Pairing
 
     /** `/connect`, `/disconnect`, `/unpair`, `/health`, `/ping`. Exige instância. */
     readonly session: Session
+
+    /** `/preferences` — o que a conexão faz sozinha. Exige instância. */
+    readonly preferences: Preferences
+
+    /** `/profile/*` e perfil de contatos — perfil, foto, privacidade e mensagem temporária padrão. Exige instância. */
+    readonly profile: Profile
+
+    /** `/blocklist` — bloquear e desbloquear contatos. Exige instância. */
+    readonly blocklist: Blocklist
+
+    /** `/contacts` — contatos sincronizados e checagem de números. Exige instância. */
+    readonly contacts: Contacts
+
+    /** `/pictures/{wid}` — foto de perfil de contato, grupo ou comunidade. Exige instância. */
+    readonly pictures: Pictures
+
+    /** `/media/download` — baixar mídia de mensagem recebida. Exige instância. */
+    readonly media: Media
+
+    /** `/chats/{wid}/*` — silenciar, fixar, arquivar, ler, apagar, presença e mensagem temporária. Exige instância. */
+    readonly chats: Chats
+
+    /** `/groups/*` — criar e administrar grupos. Exige instância. */
+    readonly groups: Groups
+
+    /** `/communities/*` — criar comunidades e vincular grupos. Exige instância. */
+    readonly communities: Communities
+
+    /** `/webhooks/*` — gerenciar os webhooks da organização. NÃO exige instância. */
+    readonly webhooks: Webhooks
 
     private readonly transport: Transport
 
@@ -62,8 +106,19 @@ export class Whappy {
         const client = new Client(this.config, this.transport)
 
         this.messages = new Messages(client)
+        this.status = new Status(client)
         this.pairing = new Pairing(client)
         this.session = new Session(client)
+        this.preferences = new Preferences(client)
+        this.profile = new Profile(client)
+        this.blocklist = new Blocklist(client)
+        this.contacts = new Contacts(client)
+        this.pictures = new Pictures(client)
+        this.media = new Media(client)
+        this.chats = new Chats(client)
+        this.groups = new Groups(client)
+        this.communities = new Communities(client)
+        this.webhooks = new Webhooks(client)
     }
 
     /** Novo cliente apontando para a instância `instanceId` (`ins_…`). */

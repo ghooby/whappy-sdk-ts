@@ -33,7 +33,7 @@ export class SignatureVerificationError extends WhappyError {}
  *
  * O corpo de erro do Whappy é `{code, message, errors?}`: `code` é um AppCode
  * estável (ex.: `INSTANCE_NOT_FOUND`) e fica em `errorCode`. Subclasses
- * especializam por status (401, 403, 404, 422, 429).
+ * especializam por status (400/422, 401, 403, 404, 409, 410, 429).
  */
 export class ApiError extends WhappyError {
     constructor(
@@ -61,6 +61,10 @@ export class ApiError extends WhappyError {
                 return new PermissionError(message, response.status, code, response)
             case 404:
                 return new NotFoundError(message, response.status, code, response)
+            case 409:
+                return new ConflictError(message, response.status, code, response)
+            case 410:
+                return new GoneError(message, response.status, code, response)
             case 429:
                 return new RateLimitError(message, response.status, code, response)
             default:
@@ -72,11 +76,35 @@ export class ApiError extends WhappyError {
 /** 401 — API Key inválida ou ausente (`INVALID_TOKEN`). */
 export class AuthenticationError extends ApiError {}
 
-/** 403 — a API Key não tem o scope necessário (`MISSING_SCOPE`). */
-export class PermissionError extends ApiError {}
+/**
+ * 403 — a API Key não tem o scope necessário (`MISSING_SCOPE`) ou o WhatsApp
+ * recusou a ação (`GROUP_NOT_ADMIN`, `GROUP_NOT_MEMBER`,
+ * `GROUP_INVITE_UNAUTHORIZED`, `HIDDEN_PROFILE_PICTURE`…). Separe por `errorCode`.
+ */
+export class PermissionError extends ApiError {
+    /** `true` quando o 403 é falta de scope na API Key (`MISSING_SCOPE`). */
+    get isMissingScope(): boolean {
+        return this.errorCode === "MISSING_SCOPE"
+    }
+}
 
-/** 404 — nas rotas de instância, `X-Instance-ID` ausente, inválido ou de outra conta (`INSTANCE_NOT_FOUND`). */
+/**
+ * 404 — nas rotas de instância, `X-Instance-ID` ausente, inválido ou de outra
+ * conta (`INSTANCE_NOT_FOUND`); ou o recurso pedido não existe
+ * (`GROUP_NOT_FOUND`, `CONTACT_NOT_FOUND`, `PROFILE_NOT_FOUND`,
+ * `NO_PROFILE_PICTURE`, `GROUP_INVITE_INVALID`, webhook de outra organização…).
+ */
 export class NotFoundError extends ApiError {}
+
+/**
+ * 409 — o estado atual não permite a ação: conexão offline
+ * (`INSTANCE_NOT_CONNECTED`) ou mídia de status ainda processando
+ * (`STATUS_MEDIA_NOT_READY`, tente de novo em alguns segundos).
+ */
+export class ConflictError extends ApiError {}
+
+/** 410 — o recurso existiu mas não vale mais (`GROUP_INVITE_REVOKED`, `MEDIA_EXPIRED`). */
+export class GoneError extends ApiError {}
 
 /**
  * 422 (ou 400) — corpo/parâmetros inválidos (`VALIDATION_FAILED`).

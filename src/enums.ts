@@ -1,4 +1,5 @@
-// Valores fixos da API, espelhando os enums do SDK PHP (whappy-php).
+// Valores fixos da API. `EventType` e `EventTopic` espelham os enums do backend
+// (app/Enums/EventType.php e EventTopic.php); os demais seguem o OpenAPI.
 // Cada um é um objeto `as const` (para usar como `MessageStatus.Queued`) e um
 // tipo união dos valores (para tipar campos como `MessageStatus`).
 
@@ -13,6 +14,8 @@ export const MessageType = {
     Location: "location",
     Contact: "contact",
     Sticker: "sticker",
+    /** Reação enviada por `POST /messages/reaction`. */
+    Reaction: "reaction",
 } as const
 export type MessageType = (typeof MessageType)[keyof typeof MessageType]
 
@@ -70,6 +73,173 @@ export const InstanceType = {
 } as const
 export type InstanceType = (typeof InstanceType)[keyof typeof InstanceType]
 
+/** Duração de mensagem temporária aceita na escrita (`profile.disappearing`, `chats.disappearing`, `groups.ephemeral`). */
+export const DisappearingDuration = {
+    Off: "off",
+    Day: "24h",
+    Week: "7d",
+    Quarter: "90d",
+} as const
+export type DisappearingDuration = (typeof DisappearingDuration)[keyof typeof DisappearingDuration]
+
+/** Por quanto tempo uma mensagem fica fixada (`messages.pin`). Padrão `7d`. */
+export const PinDuration = {
+    Day: "24h",
+    Week: "7d",
+    Month: "30d",
+} as const
+export type PinDuration = (typeof PinDuration)[keyof typeof PinDuration]
+
+/** Indicador mostrado no chat por `chats.presence`. */
+export const PresenceType = {
+    Typing: "typing",
+    Recording: "recording",
+    Paused: "paused",
+} as const
+export type PresenceType = (typeof PresenceType)[keyof typeof PresenceType]
+
+/** Tipo de status (story) postado. */
+export const StatusType = {
+    Text: "text",
+    Image: "image",
+    Video: "video",
+    Voice: "voice",
+} as const
+export type StatusType = (typeof StatusType)[keyof typeof StatusType]
+
+/** Regra de público dos seus status, configurada no celular (`status.audience`). */
+export const AudienceMode = {
+    Contacts: "contacts",
+    Blacklist: "blacklist",
+    Whitelist: "whitelist",
+} as const
+export type AudienceMode = (typeof AudienceMode)[keyof typeof AudienceMode]
+
+/**
+ * Valores das configurações de privacidade (`profile.privacy`). Nem todo campo
+ * aceita todos: veja {@link PrivacyUpdate}. `contact_blacklist` só aparece na
+ * leitura — a API não consegue escolhê-lo.
+ */
+export const PrivacyValue = {
+    All: "all",
+    Contacts: "contacts",
+    ContactBlacklist: "contact_blacklist",
+    None: "none",
+    MatchLastSeen: "match_last_seen",
+    Known: "known",
+} as const
+export type PrivacyValue = (typeof PrivacyValue)[keyof typeof PrivacyValue]
+
+/** Tipo do grupo. Comunidade é um grupo com `type` = `community`. */
+export const GroupType = {
+    Regular: "regular",
+    Community: "community",
+    Announcement: "announcement",
+    Subgroup: "subgroup",
+} as const
+export type GroupType = (typeof GroupType)[keyof typeof GroupType]
+
+/** Papel de alguém (ou da sua conexão) no grupo. */
+export const GroupParticipation = {
+    None: "none",
+    Member: "member",
+    Admin: "admin",
+    SuperAdmin: "super_admin",
+    Owner: "owner",
+} as const
+export type GroupParticipation = (typeof GroupParticipation)[keyof typeof GroupParticipation]
+
+/** Duração da mensagem temporária lida de um grupo (`custom` quando não bate com os tempos padrão). */
+export const ExpirationDuration = {
+    Off: "off",
+    Day: "24h",
+    Week: "7d",
+    Quarter: "90d",
+    Custom: "custom",
+} as const
+export type ExpirationDuration = (typeof ExpirationDuration)[keyof typeof ExpirationDuration]
+
+/** Que tipo de conta é uma {@link Person}. */
+export const PersonKind = {
+    Self: "self",
+    Contact: "contact",
+    Bot: "bot",
+    MetaAi: "meta-ai",
+    Unknown: "unknown",
+} as const
+export type PersonKind = (typeof PersonKind)[keyof typeof PersonKind]
+
+/** Configuração do grupo alterada por `groups.setting`. */
+export const GroupSetting = {
+    SendMessages: "send_messages",
+    EditGroupInfo: "edit_group_info",
+    ApproveParticipants: "approve_participants",
+    AddParticipants: "add_participants",
+} as const
+export type GroupSetting = (typeof GroupSetting)[keyof typeof GroupSetting]
+
+/** Quem pode, numa {@link GroupSetting}. */
+export const GroupPolicy = {
+    Anyone: "anyone",
+    Admins: "admins",
+} as const
+export type GroupPolicy = (typeof GroupPolicy)[keyof typeof GroupPolicy]
+
+/** Ação sobre participantes (`groups.participants`). */
+export const ParticipantAction = {
+    Add: "add",
+    Remove: "remove",
+    Promote: "promote",
+    Demote: "demote",
+} as const
+export type ParticipantAction = (typeof ParticipantAction)[keyof typeof ParticipantAction]
+
+/** Decisão sobre pedidos de entrada (`groups.resolveRequests`). */
+export const RequestAction = {
+    Approve: "approve",
+    Reject: "reject",
+} as const
+export type RequestAction = (typeof RequestAction)[keyof typeof RequestAction]
+
+/** Download automático de mídia recebida (`preferences.download.mode`). */
+export const DownloadMode = {
+    Off: "off",
+    Sync: "sync",
+    Async: "async",
+} as const
+export type DownloadMode = (typeof DownloadMode)[keyof typeof DownloadMode]
+
+/** Quando marcar como lidas as mensagens recebidas (`preferences.read.messages`). */
+export const ReadMessagesMode = {
+    Immediately: "immediately",
+    Delayed: "delayed",
+    OnDemand: "on_demand",
+    Off: "off",
+} as const
+export type ReadMessagesMode = (typeof ReadMessagesMode)[keyof typeof ReadMessagesMode]
+
+/** Quando marcar como vistos os status recebidos (`preferences.read.status`). */
+export const ReadStatusMode = {
+    Immediately: "immediately",
+    Delayed: "delayed",
+    Off: "off",
+} as const
+export type ReadStatusMode = (typeof ReadStatusMode)[keyof typeof ReadStatusMode]
+
+/** Alcance do webhook: `global` recebe de todas as conexões; `scoped`, só das listadas em `instances`. */
+export const WebhookType = {
+    Global: "global",
+    Scoped: "scoped",
+} as const
+export type WebhookType = (typeof WebhookType)[keyof typeof WebhookType]
+
+/** Origem de uma entrega de webhook: `manual` é reenvio. */
+export const DeliverySource = {
+    Automatic: "automatic",
+    Manual: "manual",
+} as const
+export type DeliverySource = (typeof DeliverySource)[keyof typeof DeliverySource]
+
 /** Ambiente do evento de webhook. */
 export const Environment = {
     Live: "live",
@@ -114,6 +284,10 @@ export const EventType = {
     FileUpdated: "file.updated",
     ProcessingUpdated: "processing.updated",
     MediaUpdated: "media.updated",
+    PrivacyUpdated: "privacy.updated",
+    BlocklistUpdated: "blocklist.updated",
+    CallUpdated: "call.updated",
+    StatusUpdated: "status.updated",
 } as const
 export type EventType = (typeof EventType)[keyof typeof EventType]
 
@@ -152,7 +326,30 @@ export const EventTopic = {
     ChatChangedPin: "chat:changed/pin",
     ChatChangedArchive: "chat:changed/archive",
 
+    ChatMessageStarred: "chat:message/starred",
+    ChatMessageDeleted: "chat:message/deleted",
+
     CommunityChangedPhoto: "community:changed/photo",
+    CommunityChangedName: "community:changed/name",
+    CommunityChangedDescription: "community:changed/description",
+    CommunityChangedLocked: "community:changed/locked",
+    CommunityChangedAnnounce: "community:changed/announce",
+    CommunityChangedApproval: "community:changed/approval",
+    CommunityChangedExpiration: "community:changed/expiration",
+    CommunityChangedInviteLink: "community:changed/invite_link",
+    CommunityChangedSuspended: "community:changed/suspended",
+
+    CommunityJoined: "community:joined",
+    CommunityLeft: "community:left",
+    CommunityDeleted: "community:deleted",
+
+    CommunityGroupLinked: "community:group/linked",
+    CommunityGroupUnlinked: "community:group/unlinked",
+
+    CommunityParticipantsPromoted: "community:participants/promoted",
+    CommunityParticipantsDemoted: "community:participants/demoted",
+    CommunityParticipantsJoined: "community:participants/joined",
+    CommunityParticipantsLeft: "community:participants/left",
 
     CommunityNewText: "community:new/text",
     CommunityNewImage: "community:new/image",
@@ -165,11 +362,11 @@ export const EventTopic = {
     CommunityNewContact: "community:new/contact",
     CommunityNewReaction: "community:new/reaction",
     CommunityNewPoll: "community:new/poll",
+    CommunityNewQuiz: "community:new/quiz",
     CommunityNewEvent: "community:new/event",
     CommunityNewInvite: "community:new/invite",
     CommunityNewUnknown: "community:new/unknown",
     CommunityNewPix: "community:new/pix",
-    CommunityNewOrder: "community:new/order",
     CommunityNewProduct: "community:new/product",
     CommunityNewFailed: "community:new/failed",
 
@@ -181,6 +378,12 @@ export const EventTopic = {
     GroupChangedRestricted: "group:changed/restricted",
     GroupChangedApproval: "group:changed/approval",
     GroupChangedExpiration: "group:changed/expiration",
+    GroupChangedInviteLink: "group:changed/invite_link",
+    GroupChangedSuspended: "group:changed/suspended",
+
+    GroupJoined: "group:joined",
+    GroupLeft: "group:left",
+    GroupDeleted: "group:deleted",
 
     GroupParticipantsPromoted: "group:participants/promoted",
     GroupParticipantsDemoted: "group:participants/demoted",
@@ -198,11 +401,11 @@ export const EventTopic = {
     GroupNewContact: "group:new/contact",
     GroupNewReaction: "group:new/reaction",
     GroupNewPoll: "group:new/poll",
+    GroupNewQuiz: "group:new/quiz",
     GroupNewEvent: "group:new/event",
     GroupNewInvite: "group:new/invite",
     GroupNewUnknown: "group:new/unknown",
     GroupNewPix: "group:new/pix",
-    GroupNewOrder: "group:new/order",
     GroupNewProduct: "group:new/product",
     GroupNewUnavailable: "group:new/unavailable",
     GroupNewFailed: "group:new/failed",
@@ -218,6 +421,13 @@ export const EventTopic = {
     SessionDisconnected: "session:disconnected",
     SessionError: "session:error",
     SessionBanned: "session:banned",
+    SessionUnstable: "session:unstable",
+    SessionStable: "session:stable",
+
+    SessionSyncStarted: "session:sync/started",
+    SessionSyncReady: "session:sync/ready",
+    SessionSyncFinished: "session:sync/finished",
+    SessionSyncFailed: "session:sync/failed",
 
     PairingStarted: "pairing:started",
     PairingQr: "pairing:qr",
@@ -235,6 +445,12 @@ export const EventTopic = {
     WhappyMessageEdited: "whappy:message/edited",
     WhappyMessageDeleted: "whappy:message/deleted",
 
+    WhappyStatusPosted: "whappy:status/posted",
+    WhappyStatusDeleted: "whappy:status/deleted",
+    WhappyStatusDelivered: "whappy:status/delivered",
+    WhappyStatusRead: "whappy:status/read",
+    WhappyStatusPlayed: "whappy:status/played",
+
     WhappyFileCreated: "whappy:file/created",
     WhappyFileCompleted: "whappy:file/completed",
     WhappyFileDeleted: "whappy:file/deleted",
@@ -249,24 +465,21 @@ export const EventTopic = {
     MediaDownloadFailed: "media:download/failed",
 
     NewsletterChangedPhoto: "newsletter:changed/photo",
+    NewsletterChangedMute: "newsletter:changed/mute",
+
+    NewsletterJoined: "newsletter:joined",
+    NewsletterLeft: "newsletter:left",
 
     NewsletterNewText: "newsletter:new/text",
     NewsletterNewImage: "newsletter:new/image",
     NewsletterNewVideo: "newsletter:new/video",
     NewsletterNewAudio: "newsletter:new/audio",
-    NewsletterNewVoice: "newsletter:new/voice",
-    NewsletterNewDocument: "newsletter:new/document",
     NewsletterNewSticker: "newsletter:new/sticker",
-    NewsletterNewLocation: "newsletter:new/location",
-    NewsletterNewContact: "newsletter:new/contact",
     NewsletterNewReaction: "newsletter:new/reaction",
     NewsletterNewPoll: "newsletter:new/poll",
-    NewsletterNewEvent: "newsletter:new/event",
-    NewsletterNewInvite: "newsletter:new/invite",
+    NewsletterNewQuiz: "newsletter:new/quiz",
+    NewsletterNewQuestion: "newsletter:new/question",
     NewsletterNewUnknown: "newsletter:new/unknown",
-    NewsletterNewPix: "newsletter:new/pix",
-    NewsletterNewOrder: "newsletter:new/order",
-    NewsletterNewProduct: "newsletter:new/product",
     NewsletterNewUnavailable: "newsletter:new/unavailable",
     NewsletterNewFailed: "newsletter:new/failed",
 
@@ -284,26 +497,22 @@ export const EventTopic = {
     PrivacyChangedCallAdd: "privacy:changed/call_add",
     PrivacyChangedOnline: "privacy:changed/online",
 
+    CallReceived: "call:received",
+    CallRejected: "call:rejected",
+
     StatusNewText: "status:new/text",
     StatusNewImage: "status:new/image",
     StatusNewVideo: "status:new/video",
     StatusNewVoice: "status:new/voice",
+    StatusNewUnknown: "status:new/unknown",
+    StatusNewUnavailable: "status:new/unavailable",
+    StatusNewFailed: "status:new/failed",
 
     StatusMessageDelivered: "status:message/delivered",
     StatusMessageRead: "status:message/read",
     StatusMessagePlayed: "status:message/played",
+    StatusMessageEdited: "status:message/edited",
     StatusMessageDeleted: "status:message/deleted",
-
-    UserChangedStatus: "user:changed/status",
-    UserChangedPhoto: "user:changed/photo",
-    UserChangedPresence: "user:changed/presence",
-
-    UserNewText: "user:new/text",
-    UserNewImage: "user:new/image",
-    UserNewVideo: "user:new/video",
-    UserNewAudio: "user:new/audio",
-    UserNewVoice: "user:new/voice",
-    UserNewDocument: "user:new/document",
 
     ContactNewText: "contact:new/text",
     ContactNewImage: "contact:new/image",
@@ -316,11 +525,13 @@ export const EventTopic = {
     ContactNewContact: "contact:new/contact",
     ContactNewReaction: "contact:new/reaction",
     ContactNewPoll: "contact:new/poll",
+    ContactNewQuiz: "contact:new/quiz",
     ContactNewEvent: "contact:new/event",
     ContactNewInvite: "contact:new/invite",
     ContactNewUnknown: "contact:new/unknown",
     ContactNewPix: "contact:new/pix",
     ContactNewOrder: "contact:new/order",
+    ContactNewCharge: "contact:new/charge",
     ContactNewProduct: "contact:new/product",
     ContactNewUnavailable: "contact:new/unavailable",
     ContactNewFailed: "contact:new/failed",
@@ -330,6 +541,12 @@ export const EventTopic = {
     ContactMessagePlayed: "contact:message/played",
     ContactMessageEdited: "contact:message/edited",
     ContactMessageDeleted: "contact:message/deleted",
+
+    ContactChangedName: "contact:changed/name",
+    ContactChangedPhoto: "contact:changed/photo",
+    ContactChangedAbout: "contact:changed/about",
+    ContactChangedPresence: "contact:changed/presence",
+    ContactChangedIdentity: "contact:changed/identity",
 } as const
 export type EventTopic = (typeof EventTopic)[keyof typeof EventTopic]
 
